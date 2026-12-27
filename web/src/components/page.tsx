@@ -45,7 +45,7 @@ const Page: React.FC<PageProps> = ({ children, loading, ...props }) => {
         <ThemeProvider theme={theme}>
             <CssBaseline />
             <Header toggleTheme={toggleTheme} darkMode={darkMode}/>
-            <Container {...props}>
+            <Container component="main" {...props}>
                 {loading ? (
                     <Box
                         sx={{

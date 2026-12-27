@@ -1,3 +1,4 @@
-# https://www.robotstxt.org/robotstxt.html
 User-agent: *
-Disallow: /src/assets/pic.jpg
+Allow: /
+
+Sitemap: https://mgelsk.com/sitemap.xml

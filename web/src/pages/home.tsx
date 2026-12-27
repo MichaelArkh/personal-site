@@ -4,13 +4,36 @@ import { GitHub, LinkedIn } from "@mui/icons-material";
 import { useQuery } from '@apollo/client';
 import { GET_PROFILE } from '../queries/queries';
 import Page from '../components/page';
+import RagChatBox from '../components/RagChatBox';
 import { Profile } from '../types/profile';
+
+const RAG_API_BASE = (import.meta.env.VITE_RAG_API_URL || 'https://ai.mgelsk.com').replace(/\/$/, '');
 
 const Home: React.FC = () => {
     const [open, setOpen] = React.useState(false);
     const [message, setMessage] = React.useState("Successfully copied email to clipboard!");
     const [severity, setSeverity] = React.useState<"error" | "info" | "success" | "warning">("success");
+    const [ragOnline, setRagOnline] = React.useState(false);
     const { data: profileData, loading: profileLoading, error: profileError } = useQuery<{ profile: Profile }>(GET_PROFILE);
+
+    React.useEffect(() => {
+        const controller = new AbortController();
+
+        fetch(`${RAG_API_BASE}/api/health`, {
+            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(3000)]),
+        })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data) => {
+                if (data?.status === 'ok') {
+                    setRagOnline(true);
+                }
+            })
+            .catch(() => {
+                // Keep chat hidden if ai.mgelsk.com is offline or unreachable
+            });
+
+        return () => controller.abort();
+    }, []);
 
     // Default blank profile object
     const defaultProfile: Profile = {
@@ -59,8 +82,8 @@ const Home: React.FC = () => {
                     {message}
                 </Alert>
             </Snackbar>
-            <Grid container spacing={4} alignItems="center" justifyContent="center">
-                <Grid size={{ xs: 12, md: 6 }} >
+            <Grid container spacing={3} direction="column" alignItems="center" justifyContent="center">
+                <Grid size={{ xs: 12, md: 6 }} sx={{ width: '100%' }}>
                     <Card sx={{ p: 4, textAlign: "center", borderRadius: 4, boxShadow: 4 }}>
                         <Avatar
                             src={`data:image/jpeg;base64,${profile?.avatarUrl}`}
@@ -68,7 +91,7 @@ const Home: React.FC = () => {
                             sx={{ width: "50%", height: "50%", margin: "0 auto", mb: 2 }}
                         />
                         <CardContent>
-                            <Typography variant="h4" gutterBottom>
+                            <Typography variant="h4" component="h1" gutterBottom>
                                 {profile?.name}
                             </Typography>
                             <Typography variant="h6" color="text.primary" sx={{ marginBottom: '16px' }}>
@@ -103,6 +126,11 @@ const Home: React.FC = () => {
                         </Grid>
                     </Card>
                 </Grid>
+                {ragOnline && (
+                    <Grid size={{ xs: 12, md: 6 }} sx={{ width: '100%' }}>
+                        <RagChatBox apiBase={RAG_API_BASE} />
+                    </Grid>
+                )}
             </Grid>
         </Page>
     );
